@@ -3,68 +3,81 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shop Toolkit — Laptop Diagnostic & Repair Portal</title>
+  <title>TechBench — Hardware Diagnostics &amp; Repair Suite</title>
   <style>
     :root {
-      --bg: #0b111b;
-      --card: #121b2b;
-      --card2: #182338;
-      --border: #25344f;
-      --text: #eef3fb;
-      --muted: #93a4c3;
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #182235;
+      --border: #24324a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-dark: #0284c7;
       --green: #22c55e;
       --amber: #f59e0b;
-      --red: #ef4444;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at top right, #16243d, var(--bg) 55%);
+      background: radial-gradient(circle at top right, #132038, var(--bg) 58%);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       min-height: 100vh;
       line-height: 1.5;
     }
 
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 60px; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 28px 18px 64px; }
 
     header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 20px;
+      gap: 16px;
+      margin-bottom: 24px;
     }
-    header h1 { font-size: clamp(22px, 3vw, 30px); font-weight: 800; letter-spacing: -0.3px; }
-    header p { color: var(--muted); font-size: 13.5px; }
+    .brand { display: flex; flex-direction: column; gap: 3px; }
+    .brandTop { display: flex; align-items: center; gap: 10px; }
+    .brandTop h1 { font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: -0.4px; }
+    .verTag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .brand p { color: var(--muted); font-size: 13.5px; }
 
     .cmdBanner {
-      background: linear-gradient(135deg, #13223b, #0f172a);
-      border: 1px solid #2b446e;
+      background: linear-gradient(135deg, #111c30, #0d1422);
+      border: 1px solid #283a59;
       border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 22px;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
     }
-    .cmdBanner h2 { font-size: 15px; color: var(--accent); margin-bottom: 6px; }
+    .cmdBanner h2 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
     .cmdBanner .sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
-    .cmdRow {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .cmdRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .cmdBox {
       flex: 1;
       min-width: 260px;
-      background: #070c14;
+      background: #060a12;
       border: 1px solid var(--border);
       color: #7dd3fc;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
-      padding: 11px 13px;
+      padding: 11px 14px;
       border-radius: 10px;
       outline: none;
     }
@@ -76,7 +89,7 @@
       padding: 10px 15px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--card2);
+      background: var(--surface-2);
       color: var(--text);
       font-size: 13px;
       font-weight: 600;
@@ -84,33 +97,35 @@
       text-decoration: none;
       transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .btn:hover { background: #21314d; border-color: #3e5885; }
+    .btn:hover { background: #21304a; border-color: #3b537d; }
     .btn:active { transform: scale(0.98); }
-    .btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
     .btn.primary:hover { background: #0369a1; }
-    .btn.green { background: #15803d; border-color: #22c55e; color: #fff; }
-    .btn.amber { background: #b45309; border-color: #f59e0b; color: #fff; }
+    .btn.green { background: #15803d; border-color: var(--green); color: #fff; }
+    .btn.amber { background: #b45309; border-color: var(--amber); color: #fff; }
 
     .tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 12px;
     }
     .tabBtn {
-      padding: 9px 16px;
+      padding: 9px 18px;
       border-radius: 10px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--muted);
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease;
     }
+    .tabBtn:hover { color: #fff; }
     .tabBtn.active {
-      background: var(--card2);
+      background: var(--surface-2);
       border-color: var(--accent);
       color: #fff;
     }
@@ -125,24 +140,24 @@
     }
 
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px;
+      padding: 20px;
     }
-    .card h3 { font-size: 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .card h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
     .card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
 
     /* Keyboard tester */
     .kbWrap {
-      background: #090e17;
+      background: #070b13;
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
       overflow-x: auto;
-      margin-bottom: 16px;
     }
     .kbRow { display: flex; gap: 5px; margin-bottom: 5px; min-width: 720px; }
+    .kbRow:last-child { margin-bottom: 0; }
     .key {
       height: 36px;
       min-width: 36px;
@@ -152,8 +167,8 @@
       align-items: center;
       justify-content: center;
       border-radius: 7px;
-      background: #172235;
-      border: 1px solid #293b5a;
+      background: #162033;
+      border: 1px solid #273856;
       color: #cbd5e1;
       font-size: 11px;
       font-weight: 700;
@@ -180,7 +195,7 @@
     }
     #pixelOverlay.open { display: flex; }
     #pixelHint {
-      background: rgba(0, 0, 0, 0.55);
+      background: rgba(0, 0, 0, 0.58);
       color: #fff;
       padding: 8px 16px;
       border-radius: 999px;
@@ -188,25 +203,24 @@
       pointer-events: none;
     }
 
-    /* Webcam & Mic */
     video#camPreview {
       width: 100%;
       max-height: 220px;
-      background: #070b12;
+      background: #060a12;
       border-radius: 10px;
       border: 1px solid var(--border);
       object-fit: cover;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       display: block;
     }
     .meterTrack {
       width: 100%;
-      height: 16px;
-      background: #070c14;
+      height: 14px;
+      background: #060a12;
       border: 1px solid var(--border);
       border-radius: 999px;
       overflow: hidden;
-      margin: 10px 0;
+      margin: 10px 0 14px;
     }
     .meterFill {
       height: 100%;
@@ -219,23 +233,24 @@
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: #1e293b;
+      background: rgba(56, 189, 248, 0.12);
       color: var(--accent);
-      margin-bottom: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      margin-bottom: 10px;
     }
 
     .menuList {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
       gap: 8px;
-      margin-top: 10px;
-      font-size: 13px;
+      margin-top: 14px;
+      font-size: 12.5px;
       color: #cbd5e1;
     }
     .menuList div {
-      background: #0c1320;
+      background: #0a101c;
       border: 1px solid var(--border);
       padding: 8px 11px;
       border-radius: 9px;
@@ -262,170 +277,140 @@
 <body>
   <div class="wrap">
     <header>
-      <div>
-        <h1>🛠️ Shop Laptop Diagnostic & Repair Portal</h1>
-        <p>Browser hardware test (zero download) + 1-line Windows PowerShell Master Menu + Offline .bat Tools</p>
+      <div class="brand">
+        <div class="brandTop">
+          <h1>TechBench Diagnostic Suite</h1>
+          <span class="verTag">Windows 10 / 11</span>
+        </div>
+        <p>Hardware Verification &amp; System Maintenance Portal</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a class="btn green" href="shop.ps1" download>⬇️ Download shop.ps1</a>
-        <a class="btn" href="Shop_Master_Local.bat" download>⬇️ Master USB Launcher</a>
+        <a class="btn green" href="shop.ps1" download>Download shop.ps1</a>
+        <a class="btn" href="Shop_Master_Local.bat" download>Offline Launcher</a>
       </div>
     </header>
 
-    <!-- 1-Line Runner -->
+    <!-- PowerShell Runner -->
     <section class="cmdBanner">
-      <h2>⚡ Bina Pendrive ke Kisi bhi Laptop me Chalayein (1-Line PowerShell Command)</h2>
-      <div class="sub" id="urlNotice">
-        Customer laptop par <b>Win + R</b> dabakar yeh command paste karein (ya PowerShell Admin me chalayein):
+      <h2>PowerShell Master Suite</h2>
+      <div class="sub">
+        Execute in Windows PowerShell (Run as Administrator) or via <b>Win + R</b>:
       </div>
       <div class="cmdRow">
         <input class="cmdBox" id="psCmdInput" type="text" readonly />
-        <button class="btn primary" id="copyCmdBtn" type="button">📋 Copy Command</button>
+        <button class="btn primary" id="copyCmdBtn" type="button">Copy Command</button>
       </div>
       <div class="menuList">
-        <div>1. Laptop Full Checkup (CPU/RAM/SSD/Key/Battery)</div>
-        <div>2. Battery Health % Check</div>
-        <div>3. Disk Partition Fix & Full NTFS (OS Protected)</div>
-        <div>4. Wi-Fi & Network Repair / Deep Reset</div>
-        <div>5. Disk SMART Health (No Data Loss)</div>
-        <div>6. Driver Backup & Restore (pnputil)</div>
-        <div>7. Pre-Format Backup (Wi-Fi Keys + Apps + Data)</div>
-        <div>8. Windows Corrupt Repair (DISM + SFC)</div>
-        <div>9. Speed Junk Cleanup + Startup List</div>
-        <div>10. Printer Spooler Fix & Essential Apps (winget)</div>
+        <div>1. System &amp; Hardware Audit</div>
+        <div>2. Battery Health &amp; Cycle Report</div>
+        <div>3. Disk Partition Fix &amp; NTFS Format</div>
+        <div>4. Wi-Fi &amp; Network Stack Reset</div>
+        <div>5. Drive S.M.A.R.T. Health Check</div>
+        <div>6. Driver Export &amp; Restore</div>
+        <div>7. Pre-Format Data &amp; Key Backup</div>
+        <div>8. DISM &amp; SFC System Repair</div>
+        <div>9. Temp Cleanup &amp; Startup Audit</div>
+        <div>10. Spooler Reset &amp; App Installer</div>
       </div>
     </section>
 
     <!-- Tabs -->
     <div class="tabs">
-      <button class="tabBtn active" data-tab="browserTests">🖥️ Live Browser Hardware Tests</button>
-      <button class="tabBtn" data-tab="batDownloads">📦 Download .bat Files (Pendrive / Offline)</button>
-      <button class="tabBtn" data-tab="hostGuide">🌐 Free Online Host Kaise Karein?</button>
+      <button class="tabBtn active" data-tab="browserTests">Hardware Diagnostics</button>
+      <button class="tabBtn" data-tab="batDownloads">Downloadable Utilities</button>
     </div>
 
-    <!-- TAB 1: Live Browser Hardware Tests -->
+    <!-- TAB 1: Hardware Diagnostics -->
     <section class="tabPanel active" id="browserTests">
       <div class="card" style="margin-bottom:16px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div>
-            <h3>⌨️ Live Keyboard Key Tester</h3>
-            <p style="margin:0;">Laptop ki har key dabayein — green = tested, blue = currently pressed. (<b id="keyStats">0 keys tested</b> | Last key: <b id="lastKey">-</b>)</p>
+            <h3>Keyboard Input Tester</h3>
+            <p style="margin:0;">Press keys to verify input registration. Green = tested, Blue = active. (<b id="keyStats">0 keys tested</b> &middot; Last: <b id="lastKey">-</b>)</p>
           </div>
-          <button class="btn" id="resetKbBtn" type="button">🔄 Reset Keys</button>
+          <button class="btn" id="resetKbBtn" type="button">Reset Keys</button>
         </div>
         <div class="kbWrap" id="keyboardContainer"></div>
       </div>
 
       <div class="grid">
-        <!-- Screen / Dead Pixel -->
         <div class="card">
-          <h3>🖥️ Screen & Dead-Pixel Test</h3>
-          <p>Full-screen Red, Green, Blue, White, Black par click karke dead pixel, backlight bleed aur spot check karein.</p>
+          <h3>Display &amp; Dead-Pixel Check</h3>
+          <p>Cycle full-screen solid colors and gradients to inspect for dead pixels, uniformity, and backlight bleed.</p>
+          <button class="btn primary" id="startPixelBtn" type="button">Launch Fullscreen Test</button>
+        </div>
+
+        <div class="card">
+          <h3>Stereo Speaker Test</h3>
+          <p>Verify left, right, and balanced stereo channel output directly through Web Audio.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button class="btn primary" id="startPixelBtn" type="button">▶️ Start Fullscreen Test</button>
+            <button class="btn" onclick="playTone(-1, 523)">Left Channel</button>
+            <button class="btn" onclick="playTone(1, 659)">Right Channel</button>
+            <button class="btn primary" onclick="playTone(0, 440)">Both Stereo</button>
           </div>
         </div>
 
-        <!-- Speaker Left/Right -->
         <div class="card">
-          <h3>🔊 Left / Right Speaker Test</h3>
-          <p>Check karein ki laptop ke dono speakers (Left aur Right) sahi baj rahe hain ya koi ek phat/band hai.</p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button class="btn" onclick="playTone(-1, 523)">🔈 Left Only</button>
-            <button class="btn" onclick="playTone(1, 659)">🔊 Right Only</button>
-            <button class="btn primary" onclick="playTone(0, 440)">🎶 Both Stereo</button>
-          </div>
-        </div>
-
-        <!-- Webcam -->
-        <div class="card">
-          <h3>📷 Live Webcam Test</h3>
-          <p>Bina kisi app ke turant camera check karein. (<span id="camStatus">Idle</span>)</p>
+          <h3>Webcam Verification</h3>
+          <p>Verify camera feed and active sensor resolution. (<span id="camStatus">Idle</span>)</p>
           <video id="camPreview" autoplay playsinline muted></video>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button class="btn primary" id="startCamBtn" type="button">▶️ Start Camera</button>
-            <button class="btn" id="stopCamBtn" type="button">⏹️ Stop</button>
+            <button class="btn primary" id="startCamBtn" type="button">Start Camera</button>
+            <button class="btn" id="stopCamBtn" type="button">Stop</button>
           </div>
         </div>
 
-        <!-- Microphone -->
         <div class="card">
-          <h3>🎤 Live Microphone Test</h3>
-          <p>Bol kar meter dekhein ya 4-second record karke wapas sun lein. (<span id="micStatus">Idle</span>)</p>
+          <h3>Microphone &amp; Loopback Test</h3>
+          <p>Monitor live input gain or record a 4-second audio playback sample. (<span id="micStatus">Idle</span>)</p>
           <div class="meterTrack"><div class="meterFill" id="micMeter"></div></div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button class="btn primary" id="startMicBtn" type="button">🎙️ Test Mic Meter</button>
-            <button class="btn green" id="recMicBtn" type="button">⏺️ 4s Record & Play</button>
-            <button class="btn" id="stopMicBtn" type="button">⏹️ Stop</button>
+            <button class="btn primary" id="startMicBtn" type="button">Start Meter</button>
+            <button class="btn green" id="recMicBtn" type="button">4s Sample Test</button>
+            <button class="btn" id="stopMicBtn" type="button">Stop</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: Batch File Downloads -->
+    <!-- TAB 2: Utilities -->
     <section class="tabPanel" id="batDownloads">
       <div class="grid">
         <div class="card">
-          <span class="badge">Checkup</span>
+          <span class="badge">Diagnostics</span>
           <h3>laptop_full_check.bat</h3>
-          <p>1 click mein CPU, RAM slots, SSD/HDD Health, GPU, Windows License, Battery Health % aur TXT report.</p>
-          <a class="btn primary" href="tools/laptop_full_check.bat" download>⬇️ Download</a>
+          <p>Complete specification, RAM slot breakdown, storage health, activation status, battery report, and TXT export.</p>
+          <a class="btn primary" href="laptop_full_check.bat" download>Download</a>
         </div>
         <div class="card">
-          <span class="badge">Battery</span>
+          <span class="badge">Power</span>
           <h3>battery.bat</h3>
-          <p>Design Capacity vs Full Charge Capacity, Cycle Count aur exact Battery Health %.</p>
-          <a class="btn primary" href="tools/battery.bat" download>⬇️ Download</a>
+          <p>Displays design capacity, full-charge capacity, cycle count, and exact battery health percentage.</p>
+          <a class="btn primary" href="battery.bat" download>Download</a>
         </div>
         <div class="card">
           <span class="badge">Storage (OS Protected)</span>
           <h3>Fix_Disk_NTFS.bat</h3>
-          <p>Kharab partition wali customer HDD/Pendrive ko clean + full GB NTFS format kare (khud ki OS disk block rahegi).</p>
-          <a class="btn amber" href="tools/Fix_Disk_NTFS.bat" download>⬇️ Download</a>
+          <p>Repairs corrupted partitions and formats full capacity to NTFS with automatic OS/Boot disk protection.</p>
+          <a class="btn amber" href="Fix_Disk_NTFS.bat" download>Download</a>
         </div>
         <div class="card">
           <span class="badge">Networking</span>
           <h3>Fix_WiFi_Network.bat</h3>
-          <p>Quick Wi-Fi/Winsock/DNS/Adapter fix (passwords safe) + Deep `netcfg -d` Network Reset.</p>
-          <a class="btn primary" href="tools/Fix_WiFi_Network.bat" download>⬇️ Download</a>
+          <p>Repairs Winsock, TCP/IP, DNS, and WLAN services or performs a full network adapter reset.</p>
+          <a class="btn primary" href="Fix_WiFi_Network.bat" download>Download</a>
         </div>
         <div class="card">
-          <span class="badge">CCTV</span>
+          <span class="badge">Media / CCTV</span>
           <h3>CPV_to_MP4_Converter.bat</h3>
-          <p>CP Plus NVR ki `.cpv` recording ko FFmpeg se VLC-ready `.mp4` mein convert kare.</p>
-          <a class="btn primary" href="tools/CPV_to_MP4_Converter.bat" download>⬇️ Download</a>
+          <p>Converts NVR/DVR .cpv recordings via FFmpeg into standard MP4 files compatible with VLC.</p>
+          <a class="btn primary" href="CPV_to_MP4_Converter.bat" download>Download</a>
         </div>
         <div class="card">
-          <span class="badge">Updates</span>
+          <span class="badge">Maintenance</span>
           <h3>Block_Windows_And_Office_Updates.bat</h3>
-          <p>Windows Update aur Microsoft Office/365 updates band karne ke liye.</p>
-          <a class="btn primary" href="tools/Block_Windows_And_Office_Updates.bat" download>⬇️ Download</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: Hosting Guide -->
-    <section class="tabPanel" id="hostGuide">
-      <div class="card">
-        <h3>🌐 Is poore Shop Portal ko Free me Online Host Kaise Karein (2 Minute)</h3>
-        <p>Jab tak file aapke computer me hai, tab tak `file://` URL dusre laptop par nahi khulega. Ise free me online karne ke 2 sabse aasaan tareeke hain:</p>
-        <div style="display:grid;gap:12px;font-size:13.5px;color:#cbd5e1;">
-          <div style="background:#0c1320;border:1px solid var(--border);padding:14px;border-radius:12px;">
-            <b style="color:var(--accent);">Option A: Cloudflare Pages (Sabse Fast — Drag & Drop, Git bhi nahi chahiye)</b>
-            <ol style="margin:8px 0 0 20px;">
-              <li><b>dash.cloudflare.com</b> par free account banayein → <b>Workers & Pages</b> → <b>Create</b> → <b>Pages</b> → <b>Upload assets</b>.</li>
-              <li>Apna poora <b>Shop_Toolkit</b> folder drag & drop karein aur Deploy dabayein.</li>
-              <li>Aapko turant ek permanent link mil jayega (jaise <code>https://myshoptools.pages.dev</code>).</li>
-            </ol>
-          </div>
-          <div style="background:#0c1320;border:1px solid var(--border);padding:14px;border-radius:12px;">
-            <b style="color:var(--green);">Option B: GitHub Pages (100% Free)</b>
-            <ol style="margin:8px 0 0 20px;">
-              <li>GitHub par ek public repo banayein (e.g. <code>shop</code>) aur <b>Shop_Toolkit</b> folder ke andar ki saari files upload karein.</li>
-              <li>Repo <b>Settings → Pages → Deploy from branch (main)</b> ON karein.</li>
-              <li>Aapka URL ban jayega: <code>https://USERNAME.github.io/shop/</code> — aur isi page ka 1-line command automatically update ho jayega!</li>
-            </ol>
-          </div>
+          <p>Disables automatic Windows Update and Microsoft Office update channels.</p>
+          <a class="btn primary" href="Block_Windows_And_Office_Updates.bat" download>Download</a>
         </div>
       </div>
     </section>
@@ -436,20 +421,15 @@
     <div id="pixelHint">Click / Space = Next Color | ESC = Exit</div>
   </div>
 
-  <div id="toast">Copied!</div>
+  <div id="toast">Copied to clipboard</div>
 
   <script>
-    // 1. Dynamic 1-line PowerShell URL builder
     const psCmdInput = document.getElementById("psCmdInput");
-    const urlNotice = document.getElementById("urlNotice");
     const isHttp = location.protocol === "http:" || location.protocol === "https:";
     const baseUrl = isHttp
       ? location.origin + location.pathname.replace(/\/[^/]*$/, "")
-      : "https://YOUR-SITE-URL";
+      : "https://loser-live.github.io/Shop";
 
-    if (!isHttp) {
-      urlNotice.innerHTML = 'Abhi aap local file khole hue hain. Online host karne ke baad (<b>Free Host Guide</b> tab dekhein), <code>YOUR-SITE-URL</code> ki jagah apna live link automatic aa jayega:';
-    }
     psCmdInput.value = `powershell -ep bypass -c "irm ${baseUrl}/shop.ps1 | iex"`;
 
     function toast(msg) {
@@ -460,14 +440,13 @@
     }
 
     document.getElementById("copyCmdBtn").onclick = () => {
-      navigator.clipboard?.writeText(psCmdInput.value).then(() => toast("Command copied!")).catch(() => {
+      navigator.clipboard?.writeText(psCmdInput.value).then(() => toast("Command copied")).catch(() => {
         psCmdInput.select();
         document.execCommand("copy");
-        toast("Command copied!");
+        toast("Command copied");
       });
     };
 
-    // 2. Tabs
     document.querySelectorAll(".tabBtn").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll(".tabBtn").forEach(b => b.classList.remove("active"));
@@ -477,7 +456,6 @@
       };
     });
 
-    // 3. Keyboard Tester
     const KB_LAYOUT = [
       [["Escape","Esc"],["F1","F1"],["F2","F2"],["F3","F3"],["F4","F4"],["F5","F5"],["F6","F6"],["F7","F7"],["F8","F8"],["F9","F9"],["F10","F10"],["F11","F11"],["F12","F12"],["Delete","Del"]],
       [["Backquote","`"],["Digit1","1"],["Digit2","2"],["Digit3","3"],["Digit4","4"],["Digit5","5"],["Digit6","6"],["Digit7","7"],["Digit8","8"],["Digit9","9"],["Digit0","0"],["Minus","-"],["Equal","="],["Backspace","Back","wide-18"]],
@@ -516,9 +494,7 @@
         e.preventDefault();
       }
       const el = keyEls[e.code];
-      if (el) {
-        el.classList.add("active", "tested");
-      }
+      if (el) el.classList.add("active", "tested");
       testedSet.add(e.code);
       updateKbStats(`${e.key} (${e.code})`);
     });
@@ -534,14 +510,13 @@
       updateKbStats("-");
     };
 
-    // 4. Dead Pixel Fullscreen Tester
     const pixelColors = [
       { bg: "#ff0000", name: "Red" },
       { bg: "#00ff00", name: "Green" },
       { bg: "#0000ff", name: "Blue" },
       { bg: "#ffffff", name: "White" },
       { bg: "#000000", name: "Black" },
-      { bg: "linear-gradient(90deg, #000, #fff)", name: "Gray Gradient" }
+      { bg: "linear-gradient(90deg, #000, #fff)", name: "Grayscale Gradient" }
     ];
     let pIdx = 0;
     const pixelOverlay = document.getElementById("pixelOverlay");
@@ -580,7 +555,6 @@
       if (!document.fullscreenElement) pixelOverlay.classList.remove("open");
     });
 
-    // 5. Left / Right Speaker Tone Generator
     let audioCtx = null;
     window.playTone = (pan, freq) => {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -605,7 +579,6 @@
       osc.stop(audioCtx.currentTime + 0.9);
     };
 
-    // 6. Webcam Test
     let camStream = null;
     const camVideo = document.getElementById("camPreview");
     const camStatus = document.getElementById("camStatus");
@@ -631,16 +604,13 @@
       camStatus.textContent = "Stopped";
     };
 
-    // 7. Microphone Meter & 4s Loopback Test
     let micStream = null;
     let micAnim = null;
     const micStatus = document.getElementById("micStatus");
     const micMeter = document.getElementById("micMeter");
 
     async function ensureMic() {
-      if (!micStream) {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      }
+      if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       return micStream;
     }
 
@@ -653,7 +623,7 @@
         analyser.fftSize = 256;
         src.connect(analyser);
         const data = new Uint8Array(analyser.frequencyBinCount);
-        micStatus.textContent = "Listening... bol kar check karein";
+        micStatus.textContent = "Listening";
         cancelAnimationFrame(micAnim);
         function loop() {
           if (!micStream) return;
@@ -679,12 +649,12 @@
         rec.onstop = () => {
           const blob = new Blob(chunks, { type: "audio/webm" });
           const audio = new Audio(URL.createObjectURL(blob));
-          micStatus.textContent = "Playing back recorded audio...";
+          micStatus.textContent = "Playing back sample";
           audio.play();
-          audio.onended = () => { micStatus.textContent = "Playback finished"; };
+          audio.onended = () => { micStatus.textContent = "Playback complete"; };
         };
         rec.start();
-        micStatus.textContent = "Recording 4 seconds... boliye!";
+        micStatus.textContent = "Recording (4s)...";
         setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 4000);
       } catch (err) {
         micStatus.textContent = "Error: " + err.message;

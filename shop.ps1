@@ -1,3 +1,8 @@
+<#
+  TechBench PowerShell Master Suite (Windows 10 / 11 - PowerShell 5.1+ Compatible)
+  Run online: powershell -ep bypass -c "irm https://loser-live.github.io/Shop/shop.ps1 | iex"
+  Or locally via Shop_Master_Local.bat
+#>
 
 $ErrorActionPreference = 'Continue'
 
@@ -10,8 +15,8 @@ function Test-IsAdmin {
 function Require-AdminNotice([string]$TaskName) {
     if (-not (Test-IsAdmin)) {
         Write-Host ""
-        Write-Host "[!] '$TaskName' ke liye Administrator permission zaroori hai." -ForegroundColor Red
-        Write-Host "    Tip: Start menu -> 'PowerShell' par Right-click -> 'Run as Administrator' kholein aur dubara chalayein." -ForegroundColor Yellow
+        Write-Host "[!] Administrator privileges are required for '$TaskName'." -ForegroundColor Red
+        Write-Host "    Tip: Right-click PowerShell in the Start Menu -> Run as Administrator, then run again." -ForegroundColor Yellow
         return $false
     }
     return $true
@@ -19,7 +24,7 @@ function Require-AdminNotice([string]$TaskName) {
 
 function Pause-Shop {
     Write-Host ""
-    Read-Host "Menu par wapas jaane ke liye Enter dabayein" | Out-Null
+    Read-Host "Press Enter to return to the menu" | Out-Null
 }
 
 function Show-BatteryHealth {
@@ -79,7 +84,7 @@ function Show-BatteryHealth {
     }
 
     if (-not $printed) {
-        Write-Host "[!] Koi battery detect nahi hui (Desktop PC ya battery disconnected)." -ForegroundColor Yellow
+        Write-Host "[!] No battery detected (Desktop PC or battery disconnected)." -ForegroundColor Yellow
     }
 }
 
@@ -150,7 +155,7 @@ function Show-LaptopFullCheck {
     Show-BatteryHealth
 
     Write-Host ""
-    $sv = Read-Host "Report Desktop par TXT file mein save karein? [S = Save / Enter = Skip]"
+    $sv = Read-Host "Save report as a TXT file on Desktop? [S = Save / Enter = Skip]"
     if ($sv -eq "S" -or $sv -eq "s") {
         $ts = Get-Date -Format "yyyyMMdd_HHmm"
         $dest = Join-Path ([Environment]::GetFolderPath("Desktop")) ("Laptop_Report_" + $ts + ".txt")
@@ -180,21 +185,21 @@ function Invoke-DiskRepairNTFS {
     }
 
     Write-Host ""
-    $numStr = Read-Host "Disk number daalein (e.g. 1 ya 2, Cancel ke liye Enter)"
+    $numStr = Read-Host "Enter Disk number (e.g. 1 or 2, or press Enter to cancel)"
     if ([string]::IsNullOrWhiteSpace($numStr)) { return }
     $n = -1
-    if (-not [int]::TryParse($numStr, [ref]$n)) { Write-Host "[ERROR] Valid number daalein." -ForegroundColor Red; return }
+    if (-not [int]::TryParse($numStr, [ref]$n)) { Write-Host "[ERROR] Please enter a valid disk number." -ForegroundColor Red; return }
 
     $target = Get-Disk -Number $n -ErrorAction SilentlyContinue
-    if (-not $target) { Write-Host ("[ERROR] Disk " + $n + " nahi mili.") -ForegroundColor Red; return }
+    if (-not $target) { Write-Host ("[ERROR] Disk " + $n + " not found.") -ForegroundColor Red; return }
     if ($target.IsBoot -or $target.IsSystem -or ($sysDisks -contains $target.Number)) {
-        Write-Host ("[BLOCKED] Disk " + $n + " aapki OS/Windows disk hai! Format cancelled.") -ForegroundColor Red
+        Write-Host ("[BLOCKED] Disk " + $n + " is your OS/Windows disk! Format cancelled.") -ForegroundColor Red
         return
     }
 
     $gb = [math]::Round($target.Size / 1GB, 2)
     Write-Host ("Selected: Disk " + $n + " - " + $target.FriendlyName + " (" + $gb + " GB)") -ForegroundColor Cyan
-    $conf = Read-Host "SARA DATA DELETE hoga! Confirm karne ke liye YES likhein"
+    $conf = Read-Host "ALL DATA WILL BE ERASED! Type YES to confirm"
     if ($conf -cne "YES" -and $conf -ne "yes") { Write-Host "Cancelled."; return }
 
     if ($target.IsOffline) { Set-Disk -Number $n -IsOffline $false -ErrorAction SilentlyContinue }
@@ -219,7 +224,7 @@ function Invoke-DiskRepairNTFS {
     Remove-Item $dpFile -Force -ErrorAction SilentlyContinue
 
     if ($rc -ne 0) {
-        Write-Host "[!] DiskPart error -> PowerShell force recovery running..." -ForegroundColor Yellow
+        Write-Host "[!] DiskPart error -> Running PowerShell force recovery..." -ForegroundColor Yellow
         try { Clear-Disk -Number $n -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop } catch {}
         Start-Sleep -Seconds 1
         try { Initialize-Disk -Number $n -PartitionStyle $psStyle -ErrorAction SilentlyContinue } catch {}
@@ -240,9 +245,9 @@ function Invoke-DiskRepairNTFS {
 function Invoke-WiFiRepair {
     if (-not (Require-AdminNotice "Wi-Fi & Network Repair")) { return }
     Write-Host "=== WI-FI & NETWORK REPAIR ===" -ForegroundColor Cyan
-    Write-Host "1. Quick Fix (Winsock, IP, DNS, Proxy + Wi-Fi Adapter Restart - passwords SAFE)"
-    Write-Host "2. Deep Full Network Reset (netcfg -d + Reboot required)"
-    $c = Read-Host "Option [1 / 2]"
+    Write-Host "1. Quick Fix (Winsock, IP, DNS, Proxy + Wi-Fi Adapter Restart - keeps saved passwords)"
+    Write-Host "2. Deep Full Network Reset (netcfg -d - reboot required)"
+    $c = Read-Host "Select Option [1 / 2]"
     if ($c -eq "1") {
         $null = & netsh winhttp reset proxy 2>&1
         $null = & ipconfig /release 2>&1
@@ -265,12 +270,12 @@ function Invoke-WiFiRepair {
         $null = & ipconfig /renew 2>&1
         Write-Host "[OK] Quick Wi-Fi Fix complete!" -ForegroundColor Green
     } elseif ($c -eq "2") {
-        $ok = Read-Host "Deep reset saare network adapters reinstall karega. YES likhein"
+        $ok = Read-Host "Deep reset will reinstall all network adapters. Type YES to confirm"
         if ($ok -eq "YES" -or $ok -eq "yes") {
             & netsh winsock reset
             & netsh int ip reset
             & netcfg -d
-            Write-Host "[OK] Deep reset complete. PC Restart zaroori hai." -ForegroundColor Yellow
+            Write-Host "[OK] Deep reset complete. Please restart the PC." -ForegroundColor Yellow
         }
     }
 }
@@ -280,21 +285,21 @@ function Invoke-CpvToMp4 {
     $ff = Get-Command ffmpeg -ErrorAction SilentlyContinue
     $ffExe = if ($ff) { $ff.Source } else { $null }
     if (-not $ffExe) {
-        Write-Host "[!] FFmpeg system me nahi mila." -ForegroundColor Yellow
+        Write-Host "[!] FFmpeg is not installed on this system." -ForegroundColor Yellow
         if (Get-Command winget -ErrorAction SilentlyContinue) {
-            $ans = Read-Host "Kya winget se FFmpeg install karein? [Y/N]"
+            $ans = Read-Host "Install FFmpeg via winget? [Y/N]"
             if ($ans -eq "Y" -or $ans -eq "y") {
                 & winget install -e --id Gyan.FFmpeg --accept-package-agreements --accept-source-agreements
-                Write-Host "Install ke baad PowerShell restart karein." -ForegroundColor Cyan
+                Write-Host "Please restart PowerShell after installation completes." -ForegroundColor Cyan
             }
         }
         return
     }
 
-    $target = Read-Host "Folder ya .cpv file ka path daalein"
+    $target = Read-Host "Enter folder or .cpv file path"
     if ([string]::IsNullOrWhiteSpace($target)) { return }
     $target = $target.Trim('"')
-    if (-not (Test-Path $target)) { Write-Host "[ERROR] Path nahi mila." -ForegroundColor Red; return }
+    if (-not (Test-Path $target)) { Write-Host "[ERROR] Path not found." -ForegroundColor Red; return }
 
     $files = if (Test-Path $target -PathType Container) {
         @(Get-ChildItem -Path $target -Filter "*.cpv" -Recurse -File)
@@ -302,7 +307,7 @@ function Invoke-CpvToMp4 {
         @(Get-Item -Path $target)
     }
 
-    if ($files.Count -eq 0) { Write-Host "Koi .cpv file nahi mili." -ForegroundColor Yellow; return }
+    if ($files.Count -eq 0) { Write-Host "No .cpv files found." -ForegroundColor Yellow; return }
 
     $okCount = 0; $failCount = 0
     foreach ($f in $files) {
@@ -330,7 +335,7 @@ function Invoke-CpvToMp4 {
             $okCount++
         } else {
             Remove-Item $out -Force -ErrorAction SilentlyContinue
-            Write-Host ("[FAIL] FFmpeg is .cpv header ko decode nahi kar paya (Smart Player / KVMS Pro se Export -> MP4 karein): " + $f.Name) -ForegroundColor Red
+            Write-Host ("[FAIL] FFmpeg could not decode this .cpv header (use Smart Player / KVMS Pro -> Export to MP4): " + $f.Name) -ForegroundColor Red
             $failCount++
         }
     }
@@ -340,7 +345,7 @@ function Invoke-CpvToMp4 {
 function Invoke-BlockUpdates {
     if (-not (Require-AdminNotice "Block Windows & Office Updates")) { return }
     Write-Host "=== BLOCK WINDOWS & MICROSOFT OFFICE / EXCEL UPDATES ===" -ForegroundColor Yellow
-    $conf = Read-Host "Windows Update aur Office/365 updates & internet block karein? Confirm karne ke liye YES likhein"
+    $conf = Read-Host "Block Windows Update and Microsoft Office/365 updates & internet? Type YES to confirm"
     if ($conf -cne "YES" -and $conf -ne "yes") { Write-Host "Cancelled."; return }
 
     Write-Host "[1/6] Disabling Windows Update services..." -ForegroundColor Cyan

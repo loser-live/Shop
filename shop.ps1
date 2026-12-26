@@ -1,8 +1,3 @@
-<#
-  Shop Master Toolkit (Windows 10 / 11 - PowerShell 5.1+ Compatible)
-  Run online: powershell -ep bypass -c "irm <YOUR_URL>/shop.ps1 | iex"
-  Or locally via Shop_Master_Local.bat
-#>
 
 $ErrorActionPreference = 'Continue'
 
@@ -280,166 +275,178 @@ function Invoke-WiFiRepair {
     }
 }
 
-function Show-DiskSmartHealth {
-    Write-Host "=== DISK SMART & HEALTH CHECK (READ-ONLY) ===" -ForegroundColor Cyan
-    $pds = @(Get-PhysicalDisk -ErrorAction SilentlyContinue)
-    if ($pds.Count -eq 0) { Write-Host "No physical disks found via Storage API." -ForegroundColor Yellow; return }
-    foreach ($pd in $pds) {
-        $hc = if ($pd.HealthStatus -eq "Healthy") { "Green" } else { "Red" }
-        Write-Host ("`nDrive : " + $pd.FriendlyName + " (" + [math]::Round($pd.Size / 1GB, 1) + " GB, " + $pd.MediaType + "/" + $pd.BusType + ")") -ForegroundColor White
-        Write-Host ("  HealthStatus      : " + $pd.HealthStatus + " (" + $pd.OperationalStatus + ")") -ForegroundColor $hc
-        try {
-            $rel = $pd | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue
-            if ($rel) {
-                if ($null -ne $rel.Temperature) { Write-Host ("  Temperature       : " + $rel.Temperature + " C") }
-                if ($null -ne $rel.Wear) { Write-Host ("  SSD Wear Used     : " + $rel.Wear + "%") }
-                if ($null -ne $rel.PowerOnHours) { Write-Host ("  Power-On Hours    : " + $rel.PowerOnHours + " hrs") }
-                if ($null -ne $rel.ReadErrorsTotal) { Write-Host ("  Read/Write Errors : R=" + $rel.ReadErrorsTotal + " / W=" + $rel.WriteErrorsTotal) }
-            }
-        } catch {}
-    }
-}
-
-function Invoke-DriverBackupRestore {
-    if (-not (Require-AdminNotice "Driver Backup / Restore")) { return }
-    Write-Host "=== DRIVER BACKUP & RESTORE ===" -ForegroundColor Cyan
-    Write-Host "1. Export (Backup) all Windows drivers to a folder"
-    Write-Host "2. Import (Restore/Install) drivers from a folder"
-    $c = Read-Host "Option [1 / 2]"
-    if ($c -eq "1") {
-        $dest = Read-Host "Backup folder path daalein (e.g. D:\DriversBackup)"
-        if ([string]::IsNullOrWhiteSpace($dest)) { return }
-        New-Item -ItemType Directory -Path $dest -Force | Out-Null
-        & pnputil /export-driver * "$dest"
-        Write-Host ("[OK] Drivers exported to: " + $dest) -ForegroundColor Green
-    } elseif ($c -eq "2") {
-        $src = Read-Host "Saved Drivers folder path daalein (e.g. D:\DriversBackup)"
-        if (-not (Test-Path $src)) { Write-Host "Folder nahi mila." -ForegroundColor Red; return }
-        & pnputil /add-driver "$src\*.inf" /subdirs /install
-        Write-Host "[OK] Driver restore complete." -ForegroundColor Green
-    }
-}
-
-function Invoke-PreFormatBackup {
-    Write-Host "=== PRE-FORMAT BACKUP (WI-FI KEYS, APPS, OEM KEY, DATA) ===" -ForegroundColor Cyan
-    $dest = Read-Host "Backup kahan save karein? Path daalein (e.g. E:\CustomerBackup)"
-    if ([string]::IsNullOrWhiteSpace($dest)) { return }
-    New-Item -ItemType Directory -Path $dest -Force | Out-Null
-
-    $wifiDir = Join-Path $dest "WiFi_Profiles"
-    New-Item -ItemType Directory -Path $wifiDir -Force | Out-Null
-    $null = & netsh wlan export profile folder="$wifiDir" key=clear 2>&1
-
-    $infoFile = Join-Path $dest "System_Keys_And_Apps.txt"
-    $buf = New-Object System.Collections.Generic.List[string]
-    $sl = Get-CimInstance SoftwareLicensingService -ErrorAction SilentlyContinue
-    if ($sl -and $sl.OA3xOriginalProductKey) {
-        $buf.Add("OEM BIOS Windows Key: " + $sl.OA3xOriginalProductKey)
-    }
-    $buf.Add("`n--- Installed Programs ---")
-    Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue |
-        Where-Object { $_.DisplayName } | Sort-Object DisplayName | ForEach-Object { $buf.Add($_.DisplayName + " (" + $_.DisplayVersion + ")") }
-    $buf | Set-Content -Path $infoFile -Encoding UTF8
-    Write-Host "[OK] Wi-Fi passwords & installed apps list saved!" -ForegroundColor Green
-
-    $copyData = Read-Host "Kya Desktop, Documents, Pictures, Downloads bhi copy karein? [Y/N]"
-    if ($copyData -eq "Y" -or $copyData -eq "y") {
-        foreach ($f in @("Desktop", "Documents", "Pictures", "Downloads")) {
-            $srcF = Join-Path $env:USERPROFILE $f
-            $dstF = Join-Path $dest ("UserData\" + $f)
-            if (Test-Path $srcF) {
-                Write-Host ("Copying " + $f + "...") -ForegroundColor Cyan
-                $null = & robocopy "$srcF" "$dstF" /E /R:1 /W:1 /NP /NFL /NDL
+function Invoke-CpvToMp4 {
+    Write-Host "=== CPV TO MP4 CONVERTER (NVR / VLC READY) ===" -ForegroundColor Cyan
+    $ff = Get-Command ffmpeg -ErrorAction SilentlyContinue
+    $ffExe = if ($ff) { $ff.Source } else { $null }
+    if (-not $ffExe) {
+        Write-Host "[!] FFmpeg system me nahi mila." -ForegroundColor Yellow
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            $ans = Read-Host "Kya winget se FFmpeg install karein? [Y/N]"
+            if ($ans -eq "Y" -or $ans -eq "y") {
+                & winget install -e --id Gyan.FFmpeg --accept-package-agreements --accept-source-agreements
+                Write-Host "Install ke baad PowerShell restart karein." -ForegroundColor Cyan
             }
         }
-        Write-Host "[OK] User data backup complete!" -ForegroundColor Green
-    }
-}
-
-function Invoke-WindowsRepair {
-    if (-not (Require-AdminNotice "Windows Corrupt Repair")) { return }
-    Write-Host "=== WINDOWS SYSTEM FILE REPAIR (DISM + SFC) ===" -ForegroundColor Cyan
-    & DISM /Online /Cleanup-Image /RestoreHealth
-    & sfc /scannow
-    Write-Host "[OK] System repair scan complete." -ForegroundColor Green
-}
-
-function Invoke-SpeedCleanup {
-    Write-Host "=== JUNK CLEANUP & STARTUP CHECK ===" -ForegroundColor Cyan
-    $paths = @($env:TEMP, "$env:SystemRoot\Temp", "$env:SystemRoot\Prefetch")
-    foreach ($p in $paths) {
-        if (Test-Path $p) {
-            Write-Host ("Cleaning: " + $p) -ForegroundColor Gray
-            Get-ChildItem -Path $p -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-        }
-    }
-    try { Clear-RecycleBin -Force -ErrorAction SilentlyContinue } catch {}
-    Write-Host "`n--- Startup Programs (Slow Boot Check) ---" -ForegroundColor Yellow
-    Get-CimInstance Win32_StartupCommand -ErrorAction SilentlyContinue | Select-Object Name, Location, Command | Format-Table -AutoSize
-    Write-Host "[OK] Cleanup complete!" -ForegroundColor Green
-}
-
-function Invoke-PrinterSpoolerFix {
-    if (-not (Require-AdminNotice "Printer Spooler Fix")) { return }
-    Write-Host "=== PRINTER SPOOLER FIX ===" -ForegroundColor Cyan
-    Stop-Service -Name Spooler -Force -ErrorAction SilentlyContinue
-    Remove-Item "$env:SystemRoot\System32\spool\PRINTERS\*" -Force -ErrorAction SilentlyContinue
-    Start-Service -Name Spooler -ErrorAction SilentlyContinue
-    Write-Host "[OK] Print queue cleared & Spooler restarted!" -ForegroundColor Green
-}
-
-function Invoke-PostFormatApps {
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Write-Host "[!] winget installed nahi hai (App Installer Microsoft Store se update karein)." -ForegroundColor Red
         return
     }
-    Write-Host "=== POST-FORMAT ESSENTIAL APPS (WINGET) ===" -ForegroundColor Cyan
-    Write-Host "Install hoga: Google Chrome, VLC, 7-Zip, Adobe Acrobat Reader, AnyDesk"
-    $ok = Read-Host "Install start karein? [Y/N]"
-    if ($ok -ne "Y" -and $ok -ne "y") { return }
-    $pkgs = @("Google.Chrome", "VideoLAN.VLC", "7zip.7zip", "Adobe.Acrobat.Reader.64-bit", "AnyDeskSoftwareGmbH.AnyDesk")
-    foreach ($id in $pkgs) {
-        Write-Host ("Installing " + $id + "...") -ForegroundColor Cyan
-        & winget install -e --id $id --accept-package-agreements --accept-source-agreements
+
+    $target = Read-Host "Folder ya .cpv file ka path daalein"
+    if ([string]::IsNullOrWhiteSpace($target)) { return }
+    $target = $target.Trim('"')
+    if (-not (Test-Path $target)) { Write-Host "[ERROR] Path nahi mila." -ForegroundColor Red; return }
+
+    $files = if (Test-Path $target -PathType Container) {
+        @(Get-ChildItem -Path $target -Filter "*.cpv" -Recurse -File)
+    } else {
+        @(Get-Item -Path $target)
     }
-    Write-Host "[OK] Apps installation finished!" -ForegroundColor Green
+
+    if ($files.Count -eq 0) { Write-Host "Koi .cpv file nahi mili." -ForegroundColor Yellow; return }
+
+    $okCount = 0; $failCount = 0
+    foreach ($f in $files) {
+        $out = [System.IO.Path]::ChangeExtension($f.FullName, ".mp4")
+        Write-Host ("Converting: " + $f.Name) -ForegroundColor Cyan
+        $done = $false
+        foreach ($demux in @("", "dhav", "h264", "hevc")) {
+            foreach ($aud in @($true, $false)) {
+                Remove-Item $out -Force -ErrorAction SilentlyContinue
+                $argsList = @("-y", "-hide_banner", "-loglevel", "error", "-stats")
+                if ($demux -ne "") { $argsList += @("-f", $demux) }
+                $argsList += @("-i", $f.FullName, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p")
+                if ($aud) { $argsList += @("-c:a", "aac", "-ar", "44100") } else { $argsList += @("-an") }
+                $argsList += @("-movflags", "+faststart", $out)
+                & $ffExe @argsList
+                if ($LASTEXITCODE -eq 0 -and (Test-Path $out) -and ((Get-Item $out).Length -gt 1024)) {
+                    $done = $true
+                    break
+                }
+            }
+            if ($done) { break }
+        }
+        if ($done) {
+            Write-Host ("[OK] Saved: " + $out) -ForegroundColor Green
+            $okCount++
+        } else {
+            Remove-Item $out -Force -ErrorAction SilentlyContinue
+            Write-Host ("[FAIL] FFmpeg is .cpv header ko decode nahi kar paya (Smart Player / KVMS Pro se Export -> MP4 karein): " + $f.Name) -ForegroundColor Red
+            $failCount++
+        }
+    }
+    Write-Host ("Done. Success: " + $okCount + ", Failed: " + $failCount) -ForegroundColor White
+}
+
+function Invoke-BlockUpdates {
+    if (-not (Require-AdminNotice "Block Windows & Office Updates")) { return }
+    Write-Host "=== BLOCK WINDOWS & MICROSOFT OFFICE / EXCEL UPDATES ===" -ForegroundColor Yellow
+    $conf = Read-Host "Windows Update aur Office/365 updates & internet block karein? Confirm karne ke liye YES likhein"
+    if ($conf -cne "YES" -and $conf -ne "yes") { Write-Host "Cancelled."; return }
+
+    Write-Host "[1/6] Disabling Windows Update services..." -ForegroundColor Cyan
+    foreach ($svc in @("wuauserv", "UsoSvc", "bits", "dosvc", "WaaSMedicSvc")) {
+        $null = & net stop $svc /y 2>&1
+        $null = & sc.exe config $svc start= disabled 2>&1
+        $null = & reg add "HKLM\SYSTEM\CurrentControlSet\Services\$svc" /v Start /t REG_DWORD /d 4 /f 2>&1
+    }
+
+    Write-Host "[2/6] Applying Windows Update policy keys..." -ForegroundColor Cyan
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /v DoNotConnectToWindowsUpdateInternetLocations /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /v DisableWindowsUpdateAccess /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /v SetDisableUXWUAccess /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v NoAutoUpdate /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v AUOptions /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v NoAutoRebootWithLoggedOnUsers /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization" /v DODownloadMode /t REG_DWORD /d 100 /f 2>&1
+
+    Write-Host "[3/6] Disabling Windows Update & Office scheduled tasks..." -ForegroundColor Cyan
+    $tasks = @(
+        "\Microsoft\Windows\WindowsUpdate\Scheduled Start",
+        "\Microsoft\Windows\WindowsUpdate\sih",
+        "\Microsoft\Windows\WindowsUpdate\sihboot",
+        "\Microsoft\Windows\UpdateOrchestrator\Schedule Scan",
+        "\Microsoft\Windows\UpdateOrchestrator\Schedule Scan Static Task",
+        "\Microsoft\Windows\UpdateOrchestrator\UpdateModelTask",
+        "\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker",
+        "\Microsoft\Windows\UpdateOrchestrator\Report policies",
+        "\Microsoft\Windows\WaaSMedic\PerformRemediation",
+        "\Microsoft\Office\Office Automatic Updates 2.0",
+        "\Microsoft\Office\Office Feature Updates",
+        "\Microsoft\Office\Office Feature Updates Logon",
+        "\Microsoft\Office\OfficeTelemetryAgentFallBack2016",
+        "\Microsoft\Office\OfficeTelemetryAgentLogOn2016"
+    )
+    foreach ($t in $tasks) { $null = & schtasks /Change /TN $t /DISABLE 2>&1 }
+
+    Write-Host "[4/6] Disabling Office / Excel updates..." -ForegroundColor Cyan
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\office\16.0\common\officeupdate" /v enableautomaticupdates /t REG_DWORD /d 0 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\office\16.0\common\officeupdate" /v hideupdatenotifications /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\office\16.0\common\officeupdate" /v hideenabledisableupdates /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Policies\Microsoft\office\16.0\common\officeupdate" /v preventteamsinstall /t REG_DWORD /d 1 /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Microsoft\Office\ClickToRun\Configuration" /v UpdatesEnabled /t REG_SZ /d False /f 2>&1
+    $null = & reg add "HKLM\SOFTWARE\Microsoft\Office\ClickToRun\Updates" /v UpdatesEnabled /t REG_SZ /d False /f 2>&1
+    $null = & reg add "HKCU\Software\Policies\Microsoft\office\16.0\common\privacy" /v disconnectedstate /t REG_DWORD /d 2 /f 2>&1
+    $null = & reg add "HKCU\Software\Policies\Microsoft\office\16.0\common\privacy" /v usercontentdisabled /t REG_DWORD /d 2 /f 2>&1
+    $null = & reg add "HKCU\Software\Policies\Microsoft\office\16.0\common\privacy" /v downloadcontentdisabled /t REG_DWORD /d 2 /f 2>&1
+
+    Write-Host "[5/6] Adding Firewall outbound blocks..." -ForegroundColor Cyan
+    $null = & netsh advfirewall set allprofiles state on 2>&1
+    foreach ($rn in @("Block_WU_Service", "Block_WU_Exe", "Block_Office_Internet")) {
+        $null = & netsh advfirewall firewall delete rule name="$rn" 2>&1
+    }
+    foreach ($s in @("wuauserv", "UsoSvc", "dosvc", "bits")) {
+        $null = & netsh advfirewall firewall add rule name="Block_WU_Service" dir=out action=block service=$s enable=yes 2>&1
+    }
+    foreach ($exe in @("UsoClient.exe", "wuauclt.exe", "MusNotification.exe", "MusNotificationUx.exe", "WaaSMedicAgent.exe")) {
+        $p = Join-Path "$env:SystemRoot\System32" $exe
+        if (Test-Path $p) { $null = & netsh advfirewall firewall add rule name="Block_WU_Exe" dir=out action=block program="$p" enable=yes 2>&1 }
+    }
+    $offDirs = @(
+        "$env:ProgramFiles\Microsoft Office\root\Office16",
+        "${env:ProgramFiles(x86)}\Microsoft Office\root\Office16",
+        "$env:ProgramFiles\Microsoft Office\Office16",
+        "${env:ProgramFiles(x86)}\Microsoft Office\Office16",
+        "$env:ProgramFiles\Common Files\microsoft shared\ClickToRun",
+        "${env:ProgramFiles(x86)}\Common Files\microsoft shared\ClickToRun"
+    )
+    $offExes = @("EXCEL.EXE", "WINWORD.EXE", "POWERPNT.EXE", "OUTLOOK.EXE", "ONENOTE.EXE", "MSACCESS.EXE", "MSPUB.EXE", "OfficeC2RClient.exe", "OfficeClickToRun.exe", "sdxhelper.exe", "MsoSync.exe", "AppVShNotify.exe")
+    foreach ($d in $offDirs) {
+        if (-not $d) { continue }
+        foreach ($f in $offExes) {
+            $fp = Join-Path $d $f
+            if (Test-Path $fp) { $null = & netsh advfirewall firewall add rule name="Block_Office_Internet" dir=out action=block program="$fp" enable=yes 2>&1 }
+        }
+    }
+
+    Write-Host "[6/6] Done! Windows + Office/Excel updates & internet are blocked. Please RESTART once." -ForegroundColor Green
 }
 
 while ($true) {
     Clear-Host
     $adm = if (Test-IsAdmin) { "ADMIN MODE" } else { "USER MODE (Some tools need Admin)" }
-    Write-Host "============================================================================" -ForegroundColor Magenta
-    Write-Host ("                  SHOP MASTER TOOLKIT  [" + $adm + "]") -ForegroundColor White
-    Write-Host "============================================================================" -ForegroundColor Magenta
-    Write-Host "  1.  Laptop Full Checkup (CPU, RAM, SSD, GPU, License, Battery)"
-    Write-Host "  2.  Battery Health % Check"
-    Write-Host "  3.  Hard Disk / Pendrive Repair & Full NTFS Format (OS Protected)"
-    Write-Host "  4.  Wi-Fi & Network Repair / Reset"
-    Write-Host "  5.  Disk SMART Health Check (No Data Loss)"
-    Write-Host "  6.  Driver Backup & Restore (Format se pehle / baad)"
-    Write-Host "  7.  Pre-Format Backup (Wi-Fi Keys, Apps, OEM Key, Data)"
-    Write-Host "  8.  Windows Corrupt File Repair (DISM + SFC)"
-    Write-Host "  9.  Junk Speed Cleanup & Startup List"
-    Write-Host "  10. Printer Spooler Queue Clear & Fix"
-    Write-Host "  11. Post-Format Essential Apps Installer (Chrome, VLC, 7-Zip, etc.)"
-    Write-Host "  Q.  Exit"
+    Write-Host "============================================================================" -ForegroundColor Cyan
+    Write-Host ("                 TECHBENCH MASTER SUITE  [" + $adm + "]") -ForegroundColor White
+    Write-Host "============================================================================" -ForegroundColor Cyan
+    Write-Host "  1. Laptop Full Checkup (CPU, RAM, SSD, GPU, License, Battery)"
+    Write-Host "  2. Battery Health % Check"
+    Write-Host "  3. Hard Disk / Pendrive Repair & Full NTFS Format (OS Protected)"
+    Write-Host "  4. Wi-Fi & Network Repair / Reset"
+    Write-Host "  5. CPV to MP4 Converter (NVR / VLC Ready)"
+    Write-Host "  6. Block Windows & Office / Excel Updates"
+    Write-Host "  Q. Exit"
     Write-Host "----------------------------------------------------------------------------"
     $choice = Read-Host "Select Option"
 
     switch ($choice) {
-        "1"  { Show-LaptopFullCheck; Pause-Shop }
-        "2"  { Show-BatteryHealth; Pause-Shop }
-        "3"  { Invoke-DiskRepairNTFS; Pause-Shop }
-        "4"  { Invoke-WiFiRepair; Pause-Shop }
-        "5"  { Show-DiskSmartHealth; Pause-Shop }
-        "6"  { Invoke-DriverBackupRestore; Pause-Shop }
-        "7"  { Invoke-PreFormatBackup; Pause-Shop }
-        "8"  { Invoke-WindowsRepair; Pause-Shop }
-        "9"  { Invoke-SpeedCleanup; Pause-Shop }
-        "10" { Invoke-PrinterSpoolerFix; Pause-Shop }
-        "11" { Invoke-PostFormatApps; Pause-Shop }
-        "Q"  { return }
-        "q"  { return }
+        "1" { Show-LaptopFullCheck; Pause-Shop }
+        "2" { Show-BatteryHealth; Pause-Shop }
+        "3" { Invoke-DiskRepairNTFS; Pause-Shop }
+        "4" { Invoke-WiFiRepair; Pause-Shop }
+        "5" { Invoke-CpvToMp4; Pause-Shop }
+        "6" { Invoke-BlockUpdates; Pause-Shop }
+        "Q" { return }
+        "q" { return }
         default { Write-Host "Invalid choice." -ForegroundColor Red; Start-Sleep -Seconds 1 }
     }
 }
